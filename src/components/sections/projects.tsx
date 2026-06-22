@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { projects } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 import { cn } from "@/lib/utils";
 
 const accentGradients = [
@@ -17,6 +18,7 @@ const accentGradients = [
 ];
 
 export function Projects() {
+  const isMobile = useIsMobile();
   const featured = projects.filter((p) => p.featured);
 
   return (
@@ -34,17 +36,22 @@ export function Projects() {
           {featured.map((project, i) => (
             <motion.div
               key={project.title}
-              initial={{ opacity: 0, y: 60, rotateX: 8 }}
+              initial={{
+                opacity: 0,
+                y: isMobile ? 30 : 60,
+                // rotateX triggers layer promotion and is expensive on mobile — skip it
+                rotateX: isMobile ? 0 : 8,
+              }}
               whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{
-                duration: 0.8,
-                delay: i * 0.15,
+                duration: isMobile ? 0.5 : 0.8,
+                delay: i * (isMobile ? 0.08 : 0.15),
                 ease: [0.16, 1, 0.3, 1],
               }}
-              whileHover={{ y: -10, transition: { duration: 0.4 } }}
+              {...(!isMobile && { whileHover: { y: -10, transition: { duration: 0.4 } } })}
               className="group perspective-[1000px]"
-              onMouseMove={(e) => {
+              onMouseMove={isMobile ? undefined : (e) => {
                 const card = e.currentTarget;
                 const rect = card.getBoundingClientRect();
                 const x = ((e.clientX - rect.left) / rect.width) * 100;

@@ -5,6 +5,7 @@ import { Code2, Server, Cloud, Wrench } from "lucide-react";
 import { SectionHeader } from "@/components/shared/section-header";
 import { Badge } from "@/components/ui/badge";
 import { skills } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 import { cn } from "@/lib/utils";
 
 const categories = [
@@ -15,6 +16,8 @@ const categories = [
 ];
 
 export function Skills() {
+  const isMobile = useIsMobile();
+
   return (
     <section id="skills" className="section-shell relative">
       <div className="section-glow" aria-hidden="true" />
@@ -31,13 +34,17 @@ export function Skills() {
             return (
               <motion.div
                 key={cat.key}
-                initial={{ opacity: 0, y: 50 }}
+                initial={{ opacity: 0, y: isMobile ? 30 : 50 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.7, delay: i * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -8 }}
+                transition={{
+                  duration: isMobile ? 0.5 : 0.7,
+                  delay: i * (isMobile ? 0.08 : 0.12),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                {...(!isMobile && { whileHover: { y: -8 } })}
                 className="group"
-                onMouseMove={(e) => {
+                onMouseMove={isMobile ? undefined : (e) => {
                   const el = e.currentTarget;
                   const rect = el.getBoundingClientRect();
                   el.style.setProperty("--mouse-x", `${((e.clientX - rect.left) / rect.width) * 100}%`);
@@ -61,20 +68,30 @@ export function Skills() {
                   </div>
 
                   <div className="relative mt-7 flex flex-wrap gap-2.5">
-                    {skills[cat.key].map((skill, j) => (
-                      <motion.div
-                        key={skill}
-                        initial={{ opacity: 0, scale: 0.85 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.1 + j * 0.03, duration: 0.4 }}
-                      >
-                        <Badge variant="secondary" className="skill-pill cursor-default font-mono text-[11px] tracking-wide">
-                          <span className={cn("mr-2 inline-block h-1.5 w-1.5 rounded-full shadow-[0_0_6px_currentColor]", cat.dot)} />
-                          {skill}
-                        </Badge>
-                      </motion.div>
-                    ))}
+                    {skills[cat.key].map((skill, j) =>
+                      isMobile ? (
+                        // Plain div on mobile — eliminates per-badge IntersectionObserver
+                        <div key={skill}>
+                          <Badge variant="secondary" className="skill-pill cursor-default font-mono text-[11px] tracking-wide">
+                            <span className={cn("mr-2 inline-block h-1.5 w-1.5 rounded-full shadow-[0_0_6px_currentColor]", cat.dot)} />
+                            {skill}
+                          </Badge>
+                        </div>
+                      ) : (
+                        <motion.div
+                          key={skill}
+                          initial={{ opacity: 0, scale: 0.85 }}
+                          whileInView={{ opacity: 1, scale: 1 }}
+                          viewport={{ once: true }}
+                          transition={{ delay: i * 0.1 + j * 0.03, duration: 0.4 }}
+                        >
+                          <Badge variant="secondary" className="skill-pill cursor-default font-mono text-[11px] tracking-wide">
+                            <span className={cn("mr-2 inline-block h-1.5 w-1.5 rounded-full shadow-[0_0_6px_currentColor]", cat.dot)} />
+                            {skill}
+                          </Badge>
+                        </motion.div>
+                      )
+                    )}
                   </div>
                 </div>
               </motion.div>

@@ -85,7 +85,7 @@ function Particles({
   );
 }
 
-function WireSphere({ mouse }: { mouse: MousePosition }) {
+function WireSphere({ mouse, isMobile }: { mouse: MousePosition; isMobile: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
@@ -93,13 +93,16 @@ function WireSphere({ mouse }: { mouse: MousePosition }) {
     const t = state.clock.elapsedTime;
     mesh.current.rotation.x = t * 0.08 + mouse.y * 0.2;
     mesh.current.rotation.y = t * 0.12 + mouse.x * 0.2;
-    mesh.current.position.x = mouse.x * 0.2;
-    mesh.current.position.y = mouse.y * 0.15;
+    if (!isMobile) {
+      mesh.current.position.x = mouse.x * 0.2;
+      mesh.current.position.y = mouse.y * 0.15;
+    }
   });
 
   return (
     <mesh ref={mesh}>
-      <icosahedronGeometry args={[1.1, 2]} />
+      {/* detail 1 on mobile (vs 2 desktop) */}
+      <icosahedronGeometry args={[1.1, isMobile ? 1 : 2]} />
       <meshStandardMaterial
         color="#6366f1"
         wireframe
@@ -110,7 +113,7 @@ function WireSphere({ mouse }: { mouse: MousePosition }) {
   );
 }
 
-function TorusKnot({ mouse }: { mouse: MousePosition }) {
+function TorusKnot({ mouse, isMobile }: { mouse: MousePosition; isMobile: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
@@ -122,7 +125,8 @@ function TorusKnot({ mouse }: { mouse: MousePosition }) {
 
   return (
     <mesh ref={mesh} scale={0.65}>
-      <torusKnotGeometry args={[0.7, 0.18, 128, 32]} />
+      {/* 64×16 on mobile vs 128×32 desktop */}
+      <torusKnotGeometry args={isMobile ? [0.7, 0.18, 64, 16] : [0.7, 0.18, 128, 32]} />
       <meshStandardMaterial
         color="#c084fc"
         wireframe
@@ -167,35 +171,50 @@ function InnerGlow() {
 
 interface HeroCanvasProps {
   mouse: MousePosition;
+  isMobile?: boolean;
 }
 
-export function HeroCanvas({ mouse }: HeroCanvasProps) {
+export function HeroCanvas({ mouse, isMobile = false }: HeroCanvasProps) {
+  // Mobile: 600 primary + 200 secondary = 800 total (vs 3600 desktop)
+  const primaryCount = isMobile ? 600 : 2800;
+  const secondaryCount = isMobile ? 200 : 800;
+
   return (
     <div className="absolute inset-0 -z-10">
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        // Cap DPR at 1.5 on mobile (vs 2 desktop) — biggest GPU fill-rate win
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        gl={{
+          antialias: !isMobile,
+          alpha: true,
+          powerPreference: "high-performance",
+        }}
+        // On mobile, only re-render when state changes (no animation-loop waste)
+        frameloop={isMobile ? "demand" : "always"}
       >
-        <CameraRig mouse={mouse} />
+        {/* CameraRig is pointless on touch — skip it */}
+        {!isMobile && <CameraRig mouse={mouse} />}
         <ambientLight intensity={0.2} />
         <pointLight position={[10, 10, 10]} intensity={0.8} color="#a78bfa" />
         <pointLight position={[-8, -4, 6]} intensity={0.4} color="#60a5fa" />
-        <pointLight position={[0, -6, 4]} intensity={0.25} color="#e879f9" />
-        <pointLight position={[0, 8, 2]} intensity={0.15} color="#ffffff" />
-        <Particles mouse={mouse} />
+        {/* Skip extra lights on mobile */}
+        {!isMobile && <pointLight position={[0, -6, 4]} intensity={0.25} color="#e879f9" />}
+        {!isMobile && <pointLight position={[0, 8, 2]} intensity={0.15} color="#ffffff" />}
+        <Particles mouse={mouse} count={primaryCount} />
         <Particles
           mouse={mouse}
-          count={800}
+          count={secondaryCount}
           size={0.012}
           spread={22}
           color="#60a5fa"
           opacity={0.4}
           speed={1.4}
         />
-        <WireSphere mouse={mouse} />
-        <TorusKnot mouse={mouse} />
-        <InnerGlow />
+        <WireSphere mouse={mouse} isMobile={isMobile} />
+        <TorusKnot mouse={mouse} isMobile={isMobile} />
+        {/* InnerGlow: 2 extra draw calls — skip on mobile */}
+        {!isMobile && <InnerGlow />}
       </Canvas>
       <div className="absolute inset-0 bg-gradient-to-b from-background/0 via-background/40 to-background" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_30%,transparent_0%,var(--background)_100%)]" />

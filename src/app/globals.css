@@ -693,3 +693,122 @@ body {
     0 8px 32px oklch(0 0 0 / 0.3),
     0 0 0 1px oklch(0 0 0 / 0.2) inset;
 }
+
+/* ── Mobile performance overrides (≤ 768px) ── */
+/*
+ * Strategy: slow down periodic CSS animations so they repaint less often,
+ * and reduce blur radius so the GPU blends fewer pixels per frame.
+ * All values here only apply on mobile — desktop is completely unchanged.
+ */
+@media (max-width: 768px) {
+  /* Reduce blur radius on aurora blobs — 80px → 50px saves ~40% GPU fill */
+  .aurora-bg::before,
+  .aurora-bg::after {
+    filter: blur(50px);
+    /* Slow the drift: 12s → 22s means ~45% fewer repaints per second */
+    animation-duration: 22s;
+  }
+
+  /* Aurora spot blobs */
+  .aurora-spot {
+    filter: blur(50px);
+    animation-duration: 28s;
+  }
+
+  /* Ambient background orbs (fixed, persistent blur layers) */
+  .ambient-orb {
+    filter: blur(60px);
+    /* 20s → 35s drift — big reduction in composite layer updates */
+    animation-duration: 35s;
+  }
+
+  /* Hero heading gradient shift — fewer color recalcs per second */
+  .hero-heading-animated {
+    animation-duration: 14s;
+  }
+
+  /* FX-card conic beam spin — 4s → 9s halves the conic-gradient repaint rate */
+  .fx-card::before {
+    animation-duration: 9s;
+  }
+
+  /* Hero orbital ring pulse — slow opacity change = fewer repaints */
+  /* Applied via inline style so we override the keyframe timing */
+  .hero-ring-pulse-slow {
+    animation-duration: 16s;
+  }
+
+  /* Reduce backdrop-filter blur on glass elements to save GPU time */
+  .glass {
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
+
+  .glass-card {
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+  }
+
+  .hero-tech-badge {
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+  }
+
+  .fx-card {
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+  }
+
+  .nav-pill {
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+}
+
+/* ── prefers-reduced-motion ── */
+/*
+ * When the user has requested reduced motion in their OS settings,
+ * stop all decorative CSS animations entirely. Static visuals are preserved.
+ */
+@media (prefers-reduced-motion: reduce) {
+  /* Stop all decorative keyframe animations */
+  .aurora-bg::before,
+  .aurora-bg::after,
+  .aurora-spot,
+  .ambient-orb,
+  .hero-heading-animated,
+  .fx-card::before,
+  .animate-float,
+  .animate-pulse-dot,
+  .animate-ping {
+    animation: none !important;
+  }
+
+  /* Keep static appearance — un-animated gradient still looks premium */
+  .hero-heading-animated {
+    background-position: 0% center;
+  }
+
+  /* Stop hero ring pulse — they become static borders */
+  [style*="hero-ring-pulse"] {
+    animation: none !important;
+    opacity: 0.4;
+  }
+
+  /* Stop scroll-behavior smooth — prevents motion sickness */
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Framer Motion respects this via its built-in reduced-motion detection,
+     but belt-and-suspenders: collapse all transition durations for any
+     CSS transitions that may still fire */
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+

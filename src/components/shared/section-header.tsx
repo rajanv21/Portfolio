@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-device";
 
 interface SectionHeaderProps {
   label: string;
@@ -11,21 +12,6 @@ interface SectionHeaderProps {
   align?: "left" | "center";
 }
 
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 40, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] as const },
-  },
-};
-
 export function SectionHeader({
   label,
   title,
@@ -33,6 +19,38 @@ export function SectionHeader({
   className,
   align = "left",
 }: SectionHeaderProps) {
+  const isMobile = useIsMobile();
+
+  const container = {
+    hidden: {},
+    show: {
+      transition: {
+        // Half stagger on mobile — fewer layout shifts in the same time window
+        staggerChildren: isMobile ? 0.04 : 0.08,
+      },
+    },
+  };
+
+  const item = {
+    hidden: {
+      opacity: 0,
+      y: isMobile ? 20 : 40,
+      // Always include filter in both states so Framer Motion always
+      // animates it to blur(0px) — avoids blur getting "stuck" when
+      // isMobile flips after the animation has already started.
+      filter: isMobile ? "blur(0px)" : "blur(8px)",
+    },
+    show: {
+      opacity: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: {
+        duration: isMobile ? 0.45 : 0.7,
+        ease: [0.16, 1, 0.3, 1] as const,
+      },
+    },
+  };
+
   return (
     <motion.div
       variants={container}

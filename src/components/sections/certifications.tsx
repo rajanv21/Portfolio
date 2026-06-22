@@ -5,6 +5,7 @@ import { Award, Cloud, Code2, Database, Server } from "lucide-react";
 import { SectionHeader } from "@/components/shared/section-header";
 import { Badge } from "@/components/ui/badge";
 import { certifications } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 import { cn } from "@/lib/utils";
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -24,6 +25,8 @@ const certAccents = [
 ];
 
 export function Certifications() {
+  const isMobile = useIsMobile();
+
   return (
     <section id="certifications" className="section-shell relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden="true" />
@@ -40,13 +43,22 @@ export function Certifications() {
           {certifications.map((cert, i) => (
             <motion.div
               key={cert.title}
-              initial={{ opacity: 0, y: 50, scale: 0.95 }}
+              initial={{
+                opacity: 0,
+                y: isMobile ? 25 : 50,
+                // No scale on mobile — avoids composite layer churn
+                scale: isMobile ? 1 : 0.95,
+              }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
               viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.7, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-              whileHover={{ y: -8 }}
+              transition={{
+                duration: isMobile ? 0.45 : 0.7,
+                delay: i * (isMobile ? 0.06 : 0.1),
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              {...(!isMobile && { whileHover: { y: -8 } })}
               className="group h-full"
-              onMouseMove={(e) => {
+              onMouseMove={isMobile ? undefined : (e) => {
                 const el = e.currentTarget;
                 const rect = el.getBoundingClientRect();
                 el.style.setProperty("--mouse-x", `${((e.clientX - rect.left) / rect.width) * 100}%`);

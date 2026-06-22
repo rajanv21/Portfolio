@@ -6,6 +6,7 @@ import { SectionHeader } from "@/components/shared/section-header";
 import { Button } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { siteConfig } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 
 const stats = [
   { label: "Years Experience", value: "3+" },
@@ -15,6 +16,8 @@ const stats = [
 ];
 
 export function About() {
+  const isMobile = useIsMobile();
+
   return (
     <section id="about" className="section-shell relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden="true" />
@@ -28,10 +31,10 @@ export function About() {
 
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           <motion.div
-            initial={{ opacity: 0, x: -40 }}
+            initial={{ opacity: 0, x: isMobile ? 0 : -40 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: isMobile ? 0.5 : 0.8, ease: [0.16, 1, 0.3, 1] }}
             className="space-y-7"
           >
             <p className="text-lg leading-[1.8] text-muted-foreground">{siteConfig.description}</p>
@@ -58,11 +61,15 @@ export function About() {
             {stats.map((stat, i) => (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 40, scale: 0.95 }}
+                initial={{ opacity: 0, y: isMobile ? 20 : 40, scale: isMobile ? 1 : 0.95 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -6 }}
+                transition={{
+                  duration: isMobile ? 0.4 : 0.6,
+                  delay: i * (isMobile ? 0.05 : 0.1),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                {...(!isMobile && { whileHover: { y: -6 } })}
               >
                 <div className="fx-card rounded-2xl p-7 text-center">
                   <p className="hero-heading-animated text-4xl font-bold">{stat.value}</p>

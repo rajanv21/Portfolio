@@ -5,8 +5,11 @@ import { Briefcase } from "lucide-react";
 import { SectionHeader } from "@/components/shared/section-header";
 import { Badge } from "@/components/ui/badge";
 import { experience } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 
 export function Experience() {
+  const isMobile = useIsMobile();
+
   return (
     <section id="experience" className="section-shell relative">
       <div className="section-glow" aria-hidden="true" />
@@ -24,10 +27,24 @@ export function Experience() {
             {experience.map((item, i) => (
               <motion.div
                 key={`${item.title}-${item.period}`}
-                initial={{ opacity: 0, y: 50, filter: "blur(6px)" }}
-                whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                initial={{
+                  opacity: 0,
+                  y: isMobile ? 25 : 50,
+                  // Always include filter — avoids blur getting stuck when isMobile
+                  // changes after the animation has already been triggered.
+                  filter: isMobile ? "blur(0px)" : "blur(6px)",
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                  filter: "blur(0px)",
+                }}
                 viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.7, delay: i * 0.15, ease: [0.16, 1, 0.3, 1] }}
+                transition={{
+                  duration: isMobile ? 0.45 : 0.7,
+                  delay: i * (isMobile ? 0.08 : 0.15),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
                 className="relative pl-12 sm:pl-0"
               >
                 <div className="absolute left-0 top-1 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-primary/40 bg-background shadow-[0_0_24px_oklch(0.74_0.2_276/0.25)] sm:left-1/2 sm:-translate-x-1/2">
@@ -36,7 +53,7 @@ export function Experience() {
 
                 <div
                   className="fx-card rounded-2xl p-7 sm:mx-auto sm:max-w-[calc(50%-2.5rem)] sm:even:ml-[calc(50%+2.5rem)] sm:odd:mr-[calc(50%+2.5rem)]"
-                  onMouseMove={(e) => {
+                  onMouseMove={isMobile ? undefined : (e) => {
                     const el = e.currentTarget;
                     const rect = el.getBoundingClientRect();
                     el.style.setProperty("--mouse-x", `${((e.clientX - rect.left) / rect.width) * 100}%`);

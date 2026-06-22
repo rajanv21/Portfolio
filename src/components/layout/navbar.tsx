@@ -8,12 +8,14 @@ import { GitHubIcon } from "@/components/icons/social";
 import { Button } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { navLinks, siteConfig } from "@/lib/data";
+import { useIsMobile } from "@/hooks/use-device";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { scrollYProgress } = useScroll();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -30,6 +32,7 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50">
+      {/* Progress bar — kept on mobile but no spring smoothing so it's a simple scaleX */}
       <motion.div
         className="absolute inset-x-0 top-0 h-[2px] origin-left bg-gradient-to-r from-primary via-violet-400 to-cyan-400"
         style={{ scaleX: scrollYProgress }}
@@ -92,13 +95,24 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            // Shorter animation on mobile
+            transition={{ duration: isMobile ? 0.2 : 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="glass mx-4 overflow-hidden rounded-2xl border border-white/[0.08] md:hidden"
           >
             <ul className="flex flex-col gap-1 p-4">
               {navLinks.map((link, i) => (
-                <motion.li key={link.href} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
-                  <a href={link.href} onClick={() => setMobileOpen(false)} className="block rounded-xl px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground">
+                <motion.li
+                  key={link.href}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  // Reduced stagger on mobile: 0.05 → 0.03
+                  transition={{ delay: i * (isMobile ? 0.03 : 0.05) }}
+                >
+                  <a
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block rounded-xl px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground"
+                  >
                     {link.label}
                   </a>
                 </motion.li>

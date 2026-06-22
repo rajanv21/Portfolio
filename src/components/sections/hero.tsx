@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Magnetic } from "@/components/ui/magnetic";
 import { HeroCanvas } from "@/components/three/hero-canvas";
 import { siteConfig } from "@/lib/data";
+import { useIsMobile, usePrefersReducedMotion } from "@/hooks/use-device";
 import { cn } from "@/lib/utils";
 
 const floatingTech = [
@@ -39,10 +40,14 @@ export function Hero() {
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
   const [spotlight, setSpotlight] = useState({ x: 50, y: 40 });
 
+  const isMobile = useIsMobile();
+  const prefersReduced = usePrefersReducedMotion();
+
   const parallaxX = useMotionValue(0);
   const parallaxY = useMotionValue(0);
-  const springX = useSpring(parallaxX, { stiffness: 60, damping: 18 });
-  const springY = useSpring(parallaxY, { stiffness: 60, damping: 18 });
+  // No spring physics on mobile — static values perform better
+  const springX = useSpring(parallaxX, isMobile ? { stiffness: 1000, damping: 100 } : { stiffness: 60, damping: 18 });
+  const springY = useSpring(parallaxY, isMobile ? { stiffness: 1000, damping: 100 } : { stiffness: 60, damping: 18 });
 
   const name = siteConfig.name;
   const [firstName, ...rest] = name.split(" ");
@@ -52,33 +57,50 @@ export function Hero() {
     if (!headlineRef.current) return;
 
     const chars = headlineRef.current.querySelectorAll(".char");
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
 
-    if (prefersReducedMotion) {
+    if (prefersReduced) {
       gsap.set(chars, { opacity: 1, y: 0, rotateX: 0, filter: "none" });
       return;
     }
 
-    gsap.fromTo(
-      chars,
-      { opacity: 0, y: 80, rotateX: -60, filter: "blur(12px)" },
-      {
-        opacity: 1,
-        y: 0,
-        rotateX: 0,
-        filter: "blur(0px)",
-        duration: 0.9,
-        stagger: 0.018,
-        ease: "power4.out",
-        delay: 0.3,
-      },
-    );
-  }, []);
+    if (isMobile) {
+      // Mobile: shorter duration, smaller blur, less delay
+      gsap.fromTo(
+        chars,
+        { opacity: 0, y: 40, rotateX: -30, filter: "blur(4px)" },
+        {
+          opacity: 1,
+          y: 0,
+          rotateX: 0,
+          filter: "blur(0px)",
+          duration: 0.5,
+          stagger: 0.01,
+          ease: "power3.out",
+          delay: 0.1,
+        },
+      );
+    } else {
+      gsap.fromTo(
+        chars,
+        { opacity: 0, y: 80, rotateX: -60, filter: "blur(12px)" },
+        {
+          opacity: 1,
+          y: 0,
+          rotateX: 0,
+          filter: "blur(0px)",
+          duration: 0.9,
+          stagger: 0.018,
+          ease: "power4.out",
+          delay: 0.3,
+        },
+      );
+    }
+  }, [isMobile, prefersReduced]);
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
+      // No-op on mobile — touch devices don't fire mousemove in this pattern
+      if (isMobile) return;
       if (!sectionRef.current) return;
       const rect = sectionRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -91,15 +113,16 @@ export function Hero() {
       parallaxX.set(x * 24);
       parallaxY.set(y * 16);
     },
-    [parallaxX, parallaxY],
+    [parallaxX, parallaxY, isMobile],
   );
 
   const handleMouseLeave = useCallback(() => {
+    if (isMobile) return;
     setMouse({ x: 0, y: 0 });
     setSpotlight({ x: 50, y: 40 });
     parallaxX.set(0);
     parallaxY.set(0);
-  }, [parallaxX, parallaxY]);
+  }, [parallaxX, parallaxY, isMobile]);
 
   const renderChars = (text: string, styleClass: string, offset = 0) =>
     text.split("").map((char, i) => (
@@ -110,6 +133,9 @@ export function Hero() {
         {char === " " ? "\u00A0" : char}
       </span>
     ));
+
+  // Reduced delays on mobile for faster perceived load
+  const d = (desktop: number, mobile: number) => (isMobile ? mobile : desktop);
 
   return (
     <section
@@ -132,7 +158,7 @@ export function Hero() {
       {/* Center light beam */}
       <div className="hero-beam pointer-events-none absolute inset-x-0 top-0 h-[70%]" aria-hidden="true" />
 
-      {/* Mouse spotlights */}
+      {/* Mouse spotlights — static on mobile */}
       <div
         className="hero-spotlight pointer-events-none absolute inset-0"
         style={{
@@ -148,7 +174,7 @@ export function Hero() {
         aria-hidden="true"
       />
 
-      <HeroCanvas mouse={mouse} />
+      <HeroCanvas mouse={mouse} isMobile={isMobile} />
 
       {/* Orbital rings */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[min(95vw,760px)] w-[min(95vw,760px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.03]" style={{ animation: "hero-ring-pulse 8s ease-in-out infinite" }} aria-hidden="true" />
@@ -158,7 +184,7 @@ export function Hero() {
       {/* Floor glow */}
       <div className="hero-floor-glow pointer-events-none absolute inset-x-0 bottom-0 h-64" aria-hidden="true" />
 
-      {/* Floating tech badges */}
+      {/* Floating tech badges — desktop only (3D parallax is irrelevant on touch) */}
       <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
         {floatingTech.map((tech) => (
           <motion.div
@@ -202,7 +228,7 @@ export function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 30, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: d(0.7, 0.45), ease: [0.16, 1, 0.3, 1] }}
         >
           <Badge variant="glass" className="mb-12 gap-2.5 px-5 py-2.5 text-sm font-normal shadow-[0_0_40px_oklch(0.74_0.2_276/0.15)]">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -231,7 +257,7 @@ export function Hero() {
         <motion.div
           initial={{ opacity: 0, scaleX: 0 }}
           animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ duration: 1, delay: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: d(1, 0.6), delay: d(0.9, 0.4), ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto mt-8 flex items-center justify-center gap-4"
         >
           <span className="h-px w-16 bg-gradient-to-r from-transparent to-primary/50" />
@@ -244,7 +270,7 @@ export function Hero() {
         <motion.p
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 1.05, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: d(0.7, 0.5), delay: d(1.05, 0.5), ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto mt-6 max-w-xl text-base leading-[1.75] text-muted-foreground sm:text-lg"
         >
           {siteConfig.tagline}
@@ -254,7 +280,7 @@ export function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.2 }}
+          transition={{ delay: d(1.2, 0.55) }}
           className="mt-8 flex flex-wrap items-center justify-center gap-2 lg:hidden"
         >
           {floatingTech.slice(0, 5).map((tech) => (
@@ -268,7 +294,7 @@ export function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.3, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: d(0.8, 0.5), delay: d(1.3, 0.6), ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto mt-14 max-w-2xl"
         >
           <div className="fx-card relative rounded-3xl p-3 sm:p-4">
@@ -309,7 +335,7 @@ export function Hero() {
         href="#about"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2.2 }}
+        transition={{ delay: d(2.2, 1.0) }}
         className="absolute bottom-10 left-1/2 z-10 -translate-x-1/2"
         aria-label="Scroll to about"
       >
